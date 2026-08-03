@@ -3,9 +3,11 @@
 This document records selected questions and answers about RetroOS. Entries are
 added only when explicitly requested.
 
-## Q: Could you help me understand RetroOS's project architecture? RetroOS has a unified kernel and supports DOS and Linux personalities, and also has ring 0 and ring 1 kernel levels. I'm not familiar with low-level hardware coding, so I need a bootstrap-style introduction. How does the system boot? How is hardware initialized? Are there device drivers or dynamically loadable modules? Is there any similarity in design to Linux?
+---
 
-### A
+**Q:** Could you help me understand RetroOS's project architecture? RetroOS has a unified kernel and supports DOS and Linux personalities, and also has ring 0 and ring 1 kernel levels. I'm not familiar with low-level hardware coding, so I need a bootstrap-style introduction. How does the system boot? How is hardware initialized? Are there device drivers or dynamically loadable modules? Is there any similarity in design to Linux?
+
+**A:**
 
 RetroOS is one operating-system kernel with two compatibility personalities:
 
@@ -138,9 +140,11 @@ not currently load kernel modules dynamically.
 - [Architecture contract](arch-abi/src/arch.rs)
 - [Kernel startup](kernel/src/kernel/startup.rs)
 
-## Q: If ring 0 is meant to handle the actual hardware, does some ring-1 code bypass that boundary and talk to hardware directly? How severe is that currently?
+---
 
-### A
+**Q:** If ring 0 is meant to handle the actual hardware, does some ring-1 code bypass that boundary and talk to hardware directly? How severe is that currently?
+
+**A:**
 
 Partly. The intended architecture is that the ring-1 kernel uses a small,
 safe `arch-abi` interface, while `arch` owns the unsafe and
@@ -169,9 +173,11 @@ port I/O, so it is not accurate to say ring 0 alone interacts with hardware.
 The unfinished goal is to remove unsafe raw hardware access from kernel policy,
 or put it behind safe, auditable capabilities.
 
-## Q: Can you show a concrete example of the boundary issue: how it is now, and how it should be?
+---
 
-### A
+**Q:** Can you show a concrete example of the boundary issue: how it is now, and how it should be?
+
+**A:**
 
 ATA/IDE storage is a simple example of the current port-I/O pattern. The
 ring-1 driver imports globally injected functions:
@@ -219,9 +225,11 @@ This is an illustrative stricter split, not a fully committed plan for ATA.
 The current roadmap explicitly targets the unsafe MMIO-oriented drivers rather
 than promising to remove every ring-1 `PortIo` call.
 
-## Q: Are these refactors and the stronger abstraction mentioned in a roadmap?
+---
 
-### A
+**Q:** Are these refactors and the stronger abstraction mentioned in a roadmap?
+
+**A:**
 
 Yes. The architecture roadmap explicitly says to make the kernel crate compile
 with `#![forbid(unsafe_code)]` by moving the metal device drivers
@@ -255,9 +263,11 @@ with unsafe hardware mechanisms confined below it.
 - [Block-layer design](BLOCK_LAYER_DESIGN.md)
 - [I/O permission TODO](TODO.md)
 
-## Q: Can you create an overview of how these traps work, tracing the direct VGA-port and DOS file-read examples?
+---
 
-### A
+**Q:** Can you create an overview of how these traps work, tracing the direct VGA-port and DOS file-read examples?
+
+**A:**
 
 A trap is the CPU stopping a DOS program and transferring control to RetroOS
 because the program requested a service or attempted a protected operation.
@@ -373,9 +383,11 @@ ring-1-to-ring-0 transition.
 - [VFS and ext4 bridge](kernel/src/kernel/vfs.rs)
 - [ATA driver](kernel/src/kernel/drivers/hdd.rs)
 
-## Q: Is the DOS ABI essentially a virtual x86 environment, with the amount of virtualization versus bare-metal access depending on configuration? Is that created when RetroOS runs a DOS executable? What is initialized, and what is the machine state when the program starts?
+---
 
-### A
+**Q:** Is the DOS ABI essentially a virtual x86 environment, with the amount of virtualization versus bare-metal access depending on configuration? Is that created when RetroOS runs a DOS executable? What is initialized, and what is the machine state when the program starts?
+
+**A:**
 
 Yes. RetroOS creates the DOS environment per DOS program rather than running one
 permanent DOS machine for the entire OS. Program format detection selects the
@@ -459,9 +471,11 @@ for DPMI and transition the same thread to 32-bit protected-mode execution.
 - [DOS IVT setup and program loading](kernel/src/kernel/dos/dos.rs)
 - [Low-memory mapping](arch-metal/src/paging2.rs)
 
-## Q: What is DPMI in a nutshell? Is it the DOS/4GW-style message seen before old DOS games, and what is its purpose?
+---
 
-### A
+**Q:** What is DPMI in a nutshell? Is it the DOS/4GW-style message seen before old DOS games, and what is its purpose?
+
+**A:**
 
 DPMI means *DOS Protected Mode Interface*. It is a standard software interface
 that lets a DOS program begin in the old 16-bit DOS environment, then run most
@@ -486,9 +500,11 @@ RetroOS acts as the DPMI host: a DOS thread starts in VM86, requests DPMI, then
 runs protected-mode client code while RetroOS mediates any required DOS/BIOS
 excursions.
 
-## Q: Is DPMI supplied by real hardware, DOS, or RetroOS?
+---
 
-### A
+**Q:** Is DPMI supplied by real hardware, DOS, or RetroOS?
+
+**A:**
 
 DPMI is software. It is neither a CPU feature nor something plain MS-DOS
 normally provides by itself.
@@ -510,9 +526,11 @@ applications. In RetroOS, RetroOS is the DPMI host. On bare metal it implements
 the API using real x86 protected-mode mechanisms; in hosted execution it uses
 the corresponding interpreter/KVM backend mechanisms.
 
-## Q: What are the GDT and LDT?
+---
 
-### A
+**Q:** What are the GDT and LDT?
+
+**A:**
 
 The GDT (Global Descriptor Table) and LDT (Local Descriptor Table) are x86
 tables that describe memory segments and their permissions. A segment descriptor
@@ -537,9 +555,11 @@ GDT.
 Segmentation is mostly unimportant to ordinary modern 64-bit software, but it
 is essential compatibility machinery for 16-/32-bit DOS extenders and DPMI.
 
-## Q: Is RetroOS's LDT actually a DOS extender's GDT?
+---
 
-### A
+**Q:** Is RetroOS's LDT actually a DOS extender's GDT?
+
+**A:**
 
 No. RetroOS's LDT is the DOS/DPMI client's local descriptor table, not a
 client-owned GDT.
@@ -562,9 +582,11 @@ the corresponding selector. The CPU's `LDTR` register identifies the active
 LDT through an LDT descriptor stored in the GDT, and RetroOS changes the active
 LDT when it switches to a DOS/DPMI thread.
 
-## Q: What are the TSS and IDT? Are these traps handled by the x86 processor, software, or both?
+---
 
-### A
+**Q:** What are the TSS and IDT? Are these traps handled by the x86 processor, software, or both?
+
+**A:**
 
 They are both x86 processor features configured by the operating system. The
 CPU performs protected control transfer; RetroOS supplies the tables and the
@@ -633,9 +655,11 @@ machinery; RetroOS fills in the route map and performs the actual service.
 - [Trap handler](arch-metal/src/traps.rs)
 - [I/O policy](kernel/src/kernel/io_policy.rs)
 
-## Q: Is CONFIG.SYS supported?
+---
 
-### A
+**Q:** Is CONFIG.SYS supported?
+
+**A:**
 
 Yes, but not as a full traditional DOS `CONFIG.SYS` implementation. RetroOS
 treats `C:\CONFIG.SYS` as a small boot configuration and DOS-environment file:
@@ -674,9 +698,11 @@ RetroOS does not have a conventional `CONFIG.SYS` device-driver loading phase.
 - [CONFIG parser](kernel/src/kernel/dos/dos.rs)
 - [Supplied configuration](etc/CONFIG.SYS)
 
-## Q: Does that mean traditional drivers such as MSCDEX are unsupported?
+---
 
-### A
+**Q:** Does that mean traditional drivers such as MSCDEX are unsupported?
+
+**A:**
 
 Yes. Traditional CD-ROM support normally used a low-level DOS driver in
 `CONFIG.SYS`, followed by the MSCDEX extension in `AUTOEXEC.BAT`:
@@ -692,9 +718,11 @@ expects. A DOS program can read ordinary files on RetroOS-supported storage and
 filesystems, but software that requires a DOS CD-ROM drive needs a dedicated
 compatibility implementation or an alternative data path.
 
-## Q: Are there plans to support an actual MS-DOS or FreeDOS distribution?
+---
 
-### A
+**Q:** Are there plans to support an actual MS-DOS or FreeDOS distribution?
+
+**A:**
 
 No such plan is stated in the current roadmap or design notes. RetroOS describes
 its own DOS/DPMI personality as the DOS-compatible execution environment and
@@ -705,9 +733,11 @@ tooling, but they do not describe booting the FreeDOS or MS-DOS kernel. The
 current direction is to increase compatibility with DOS applications, not to
 run an actual DOS distribution as a guest kernel.
 
-## Q: Does this mean complex software such as Windows 95 cannot run? In theory, how could it be supported? Would that need a DOS personality with fewer abstractions?
+---
 
-### A
+**Q:** Does this mean complex software such as Windows 95 cannot run? In theory, how could it be supported? Would that need a DOS personality with fewer abstractions?
+
+**A:**
 
 Windows 95 is not currently supported, and it is much more than a complex DOS
 application. After its DOS-like bootstrap phase, it runs its own kernel and
@@ -732,9 +762,11 @@ compatibility strategy above the shared compatibility core. The design says the
 CPU and memory execution primitives should remain generic while Windows ABI/API
 translation belongs in compatibility code.
 
-## Q: Is the proposed Windows direction analogous to supporting a Windows x86 ABI with Wine, where the implementation calls are virtualized?
+---
 
-### A
+**Q:** Is the proposed Windows direction analogous to supporting a Windows x86 ABI with Wine, where the implementation calls are virtualized?
+
+**A:**
 
 Yes, for a Windows compatibility personality, Wine is the useful broad analogy.
 More precisely, it would be API/ABI translation rather than hardware
@@ -762,9 +794,11 @@ case, RetroOS would aim to run applications without running the Windows kernel.
 - [Compatibility-layer design direction](DESIGN.md)
 - [Long-term personality model](OUTLOOK.md)
 
-## Q: Are USB devices such as keyboards, mice, and storage supported? Which USB profiles are supported?
+---
 
-### A
+**Q:** Are USB devices such as keyboards, mice, and storage supported? Which USB profiles are supported?
+
+**A:**
 
 USB support is currently narrow. The implemented physical-device path is an
 xHCI host controller with a USB HID keyboard. The driver enumerates root-hub
@@ -780,9 +814,11 @@ other USB classes do not have end-to-end implementations. Storage probing is
 currently ATA and NVMe only; USB Mass Storage is mentioned only as a possible
 future block backend.
 
-## Q: Is xHCI USB 3.0? Are older USB chipsets unsupported?
+---
 
-### A
+**Q:** Is xHCI USB 3.0? Are older USB chipsets unsupported?
+
+**A:**
 
 xHCI is the host-controller interface introduced for USB 3.x. An xHCI
 controller can also manage USB 2.0 and USB 1.x devices, so an ordinary USB 2
@@ -793,9 +829,11 @@ RetroOS implements xHCI only. It has no drivers for the older UHCI and OHCI
 ports are controlled only by one of those older controllers cannot use the
 current USB keyboard path.
 
-## Q: Does the kernel support hot-plugging devices after boot?
+---
 
-### A
+**Q:** Does the kernel support hot-plugging devices after boot?
+
+**A:**
 
 No general hot-plug framework exists today. PCI discovery and storage probing
 happen during startup. Disks are retained for the boot lifetime; there is no
@@ -807,9 +845,11 @@ changes, the ongoing poll loop processes keyboard transfer events only. Plugging
 or unplugging a USB keyboard after boot does not cause re-enumeration or
 recovery.
 
-## Q: Is networking supported?
+---
 
-### A
+**Q:** Is networking supported?
+
+**A:**
 
 Networking is available only in the hosted/interpreter build, primarily for
 the Linux personality. Linux socket calls are proxied directly to the host
@@ -824,9 +864,11 @@ calls fail with `ENOSYS`. The intended future shape is a NIC driver plus a
 network stack behind the same socket-backend interface. There is also no DOS
 packet driver, NE2000, IPX, NetBIOS, or Winsock-style implementation.
 
-## Q: Is it a goal for RetroOS to support non-x86 hosts or foreign guest architectures, such as a C64?
+---
 
-### A
+**Q:** Is it a goal for RetroOS to support non-x86 hosts or foreign guest architectures, such as a C64?
+
+**A:**
 
 It is an explicit long-term direction, but not a current capability. The
 project's outlook separates the host execution substrate (native or
@@ -842,9 +884,11 @@ SID, CIA chips, keyboard/joystick I/O, and storage/tape behavior. That would
 be a dedicated C64 compatibility personality or whole-machine emulator built
 on the wider framework.
 
-## Q: Why does RetroOS implement a Linux ABI as well as DOS? Is Linux mainly for preloaders, frontends, or configuration utilities?
+---
 
-### A
+**Q:** Why does RetroOS implement a Linux ABI as well as DOS? Is Linux mainly for preloaders, frontends, or configuration utilities?
+
+**A:**
 
 The repository does not state one single reason for choosing Linux, but the
 implementation shows that it is a second practical compatibility personality,
@@ -860,9 +904,11 @@ not a full Linux distribution. Linux also serves as a useful architectural
 testbed: the cross-ISA roadmap specifically proposes an AArch64 Linux ABI shell
 over shared syscall semantics.
 
-## Q: Is Linux intended as a shortcut for supplying missing DOS commands and making the DOS environment more complete?
+---
 
-### A
+**Q:** Is Linux intended as a shortcut for supplying missing DOS commands and making the DOS environment more complete?
+
+**A:**
 
 No such goal or fallback mechanism is present. RetroOS's own `COMMAND.COM`
 implements DOS-oriented built-ins, DOS `PATH` search, `.COM`/`.EXE`/`.BAT`
@@ -881,9 +927,11 @@ separate Linux-personality child, including when the launch originated on the
 DOS side. That is mixed-personality process launching, not delegation of DOS
 shell commands to Linux.
 
-## Q: Is RetroOS essentially trying to do what DOSBox does, but closer to hardware and without a heavyweight host OS?
+---
 
-### A
+**Q:** Is RetroOS essentially trying to do what DOSBox does, but closer to hardware and without a heavyweight host OS?
+
+**A:**
 
 That is a useful high-level analogy, especially for RetroOS's hosted DOS path.
 Like DOSBox, RetroOS supplies a DOS/PC-compatible environment: DOS and BIOS
@@ -895,9 +943,11 @@ it. It may use real hardware where suitable and safe, while virtualizing the
 old-PC behavior that DOS software expects. DOS is one personality of its shared
 kernel rather than the whole project.
 
-## Q: How do DOSBox and the RetroOS DOS personality compare?
+---
 
-### A
+**Q:** How do DOSBox and the RetroOS DOS personality compare?
+
+**A:**
 
 DOSBox is currently the broader and more mature DOS compatibility environment.
 It emulates a complete conventional DOS gaming PC within a host OS, with broad
@@ -916,9 +966,11 @@ emulation, joystick support, and many sound-device variants. Its keyboard path
 is more complete than its mouse path. Neither project is simply an MS-DOS
 distribution.
 
-## Q: Can DOSBox run Windows 95?
+---
 
-### A
+**Q:** Can DOSBox run Windows 95?
+
+**A:**
 
 Original DOSBox is not a well-supported Windows 95 target; its focus is DOS
 applications and games. DOSBox-X, however, is a DOSBox fork with a much broader
@@ -929,9 +981,11 @@ whole-system virtualization. Windows 95 needs to boot its own underlying DOS,
 kernel, and VxDs against sufficiently complete virtual hardware. RetroOS does
 not currently provide that environment.
 
-## Q: Is DOSBox-X architecturally completely different from DOSBox? How can it boot Windows 95?
+---
 
-### A
+**Q:** Is DOSBox-X architecturally completely different from DOSBox? How can it boot Windows 95?
+
+**A:**
 
 No. DOSBox-X is a fork of DOSBox and retains the same basic shape: a host
 application emulating an x86 CPU and PC devices. It extends the emulated PC
@@ -943,9 +997,11 @@ memory, disks, CD-ROM, video, sound, input, and optional networking devices;
 Windows 95 boots from its own disk image and loads its own kernel and drivers
 against those virtual devices.
 
-## Q: How could a RetroOS implementation run real Windows 95 close to native speed?
+---
 
-### A
+**Q:** How could a RetroOS implementation run real Windows 95 close to native speed?
+
+**A:**
 
 Booting real Windows 95 would be a hardware-virtualized guest environment,
 not merely an ABI personality. On a modern x86 CPU with Intel VT-x or AMD-V,
@@ -964,9 +1020,11 @@ whole-system approach. DOS VM86 applications can still run efficiently there,
 but actual Windows 95 would need software virtualization or dynamic binary
 translation and would be significantly slower.
 
-## Q: Where should RetroOS cut the networking abstraction, and what were DOS packet drivers?
+---
 
-### A
+**Q:** Where should RetroOS cut the networking abstraction, and what were DOS packet drivers?
+
+**A:**
 
 The recommended cut is the Ethernet-frame boundary. `arch-metal` should own
 unsafe NIC details—PCI/MMIO or port access, DMA rings, cache/DMA discipline,
@@ -986,9 +1044,11 @@ Hardware IRQ code must only enqueue frames. The kernel should later deliver
 packet-driver callbacks through the DOS virtual interrupt/scheduling machinery,
 not execute arbitrary DOS callbacks in a NIC interrupt handler.
 
-## Q: Could the PXE-provided UNDI raw-Ethernet logger be used for DOS `INT 60h` packet-driver support?
+---
 
-### A
+**Q:** Could the PXE-provided UNDI raw-Ethernet logger be used for DOS `INT 60h` packet-driver support?
+
+**A:**
 
 Yes, it is a strong first backend, but it is not yet a complete packet driver.
 The `work/pxe-undi-rlog` branch has proved that retained PXE UNDI firmware can
@@ -1006,9 +1066,11 @@ A production refactor should move the protected-mode firmware bridge,
 low-memory mappings, selector handling, and buffer lifetime management below
 the `arch` boundary. The kernel should receive only safe copied frames.
 
-## Q: How close is retained PXE/UNDI initialization to initializing a NIC without PXE?
+---
 
-### A
+**Q:** How close is retained PXE/UNDI initialization to initializing a NIC without PXE?
+
+**A:**
 
 For the UNDI lifecycle, the branch is already close: it performs `STARTUP`,
 `INITIALIZE`, `GET_INFORMATION`, and `OPEN` rather than merely using a
@@ -1025,9 +1087,11 @@ interrupt or polling logic, buffer ownership, completion reclamation, and
 recovery. Retained UNDI is therefore valuable for initial bring-up, but native
 drivers are needed for firmware-independent networking.
 
-## Q: Can RetroOS compile Linux NIC drivers to obtain broad hardware support?
+---
 
-### A
+**Q:** Can RetroOS compile Linux NIC drivers to obtain broad hardware support?
+
+**A:**
 
 Not directly. A Linux NIC module depends on a large Linux-kernel environment:
 PCI and DMA APIs, interrupts/NAPI, timers and work queues, allocators and
@@ -1051,9 +1115,11 @@ unreasonable. Importing Linux driver code also requires a deliberate GPL-2.0
 licensing review; the Linux syscall exception does not generally cover driver
 reuse.
 
-## Q: Could RetroOS instead be embedded in Linux as a privileged kernel module, so that it can execute DOS code with low-level hardware access?
+---
 
-### A
+**Q:** Could RetroOS instead be embedded in Linux as a privileged kernel module, so that it can execute DOS code with low-level hardware access?
+
+**A:**
 
 Not as the existing bare-metal `arch-metal` backend. A Linux module is already
 ring 0 code, but Linux owns the IDT, GDT/TSS, page tables, scheduler, interrupt
@@ -1069,9 +1135,11 @@ the same as embedding the bare-metal kernel. An Atom N270 lacks VT-x, so this
 hosted arrangement would use interpretation/dynamic translation rather than
 KVM acceleration.
 
-## Q: What would it mean to drive the RetroOS event loop from a dedicated Linux kernel thread?
+---
 
-### A
+**Q:** What would it mean to drive the RetroOS event loop from a dedicated Linux kernel thread?
+
+**A:**
 
 It would be a new Linux-hosted architecture adapter, not a new build of
 `arch-metal`. Linux would schedule a dedicated `kthread` that owns one RetroOS
@@ -1092,9 +1160,11 @@ of global x86 state cannot be passed through. A normal hosted process using the
 public KVM API is generally cleaner and safer than doing this in a Linux kernel
 module.
 
-## Q: Can RetroOS use Linux's device ecosystem without becoming a KVM guest under Linux?
+---
 
-### A
+**Q:** Can RetroOS use Linux's device ecosystem without becoming a KVM guest under Linux?
+
+**A:**
 
 Yes. The most practical method is a selective device-driver environment (DDE).
 RetroOS would keep ownership of the machine and provide a small compatibility
@@ -1114,9 +1184,11 @@ hypervisor to run a small Linux driver appliance VM; RetroOS remains the host
 in that design, but it needs hardware virtualization and preferably an IOMMU,
 so it is not suitable for the Atom N270 class.
 
-## Q: How is iPXE different from PXE?
+---
 
-### A
+**Q:** How is iPXE different from PXE?
+
+**A:**
 
 PXE is a firmware-defined network boot interface. A vendor PXE option ROM
 usually provides DHCP/TFTP boot services plus UNDI, a minimal NIC interface.
@@ -1130,9 +1202,11 @@ NIC drivers. Booting through iPXE does not itself leave a general-purpose
 network service available after RetroOS starts; using those drivers at runtime
 requires porting their support environment into RetroOS.
 
-## Q: Where does iPXE live, and how does a BIOS know to boot it?
+---
 
-### A
+**Q:** Where does iPXE live, and how does a BIOS know to boot it?
+
+**A:**
 
 The BIOS does not inherently know iPXE. It starts an ordinary configured boot
 target, which then launches iPXE. iPXE may live in a NIC option ROM, in
@@ -1144,9 +1218,11 @@ driver -> DHCP -> RetroOS`. Once RetroOS has taken control, iPXE normally no
 longer runs. Treating it as a continuing NIC backend requires a deliberate
 port, not merely booting through it.
 
-## Q: Who provides iPXE for a particular motherboard? Is it publicly available to an OS after boot?
+---
 
-### A
+**Q:** Who provides iPXE for a particular motherboard? Is it publicly available to an OS after boot?
+
+**A:**
 
 iPXE is maintained as a public open-source project. Its drivers are selected
 for the installed network controller, not for a motherboard model. Users can
@@ -1157,9 +1233,11 @@ After boot, RetroOS cannot simply call a previously executed iPXE image. It
 must either use retained vendor PXE/UNDI firmware or compile/adapt selected
 iPXE driver code into its own kernel.
 
-## Q: Does iPXE only support recent hardware? Could it boot RetroOS on a Pentium I with a legacy NIC?
+---
 
-### A
+**Q:** Does iPXE only support recent hardware? Could it boot RetroOS on a Pentium I with a legacy NIC?
+
+**A:**
 
 No. iPXE supports legacy PC BIOS builds and contains drivers for many old PCI,
 ISA, EISA, and MCA-era Ethernet adapters, including NE1000/NE2000 clones,
@@ -1170,9 +1248,11 @@ option ROM if the precise NIC is supported. The practical constraints are the
 NIC's exact controller, the available boot medium, and any option-ROM size
 limit; UEFI, 64-bit mode, and hardware virtualization are not required.
 
-## Q: Has iPXE been used as an OS network-driver basis rather than only for booting?
+---
 
-### A
+**Q:** Has iPXE been used as an OS network-driver basis rather than only for booting?
+
+**A:**
 
 Yes. Genode has a `dde_ipxe` device-driver environment for executing iPXE
 network drivers behind its own OS-facing NIC interface. It uses iPXE as a
@@ -1185,9 +1265,11 @@ Ethernet-frame interface, with an iPXE-derived native driver below it. Firmware
 UNDI and a native iPXE driver should be alternative backends, not concurrent
 owners of the same NIC.
 
-## Q: On the D945GSEJT, can RetroOS PXE-boot normally and then bring up an embedded iPXE-derived driver?
+---
 
-### A
+**Q:** On the D945GSEJT, can RetroOS PXE-boot normally and then bring up an embedded iPXE-derived driver?
+
+**A:**
 
 Yes; use a clean ownership hand-off. Firmware PXE/UNDI first performs DHCP and
 loads RetroOS into RAM. The early kernel then stops relying on UNDI, disables
@@ -1201,9 +1283,11 @@ family. A first implementation can poll from the RetroOS event loop; IRQ-based
 receive can follow after reset, receive, transmit-completion, and recovery
 paths are reliable.
 
-## Q: What would a `dde_ipxe`-style layer in RetroOS contain? Does iPXE dynamically load drivers?
+---
 
-### A
+**Q:** What would a `dde_ipxe`-style layer in RetroOS contain? Does iPXE dynamically load drivers?
+
+**A:**
 
 iPXE normally does not dynamically load NIC drivers from a filesystem. Driver
 source is compiled and selected code is statically linked into its final ROM,
@@ -1221,9 +1305,11 @@ Only the selected iPXE NIC driver and the support it truly needs should be
 ported. DHCP/TFTP/HTTP, scripting, boot menus, and the iPXE shell are bootloader
 features and should initially remain out of the runtime driver layer.
 
-## Q: Does RetroOS already have an unsafe C/FFI island like the proposed iPXE layer?
+---
 
-### A
+**Q:** Does RetroOS already have an unsafe C/FFI island like the proposed iPXE layer?
+
+**A:**
 
 Yes. The writable ext4 implementation imports the C library `lwext4`. Bazel
 compiles it as freestanding i686 C for metal and links one relocatable object
@@ -1237,9 +1323,11 @@ An iPXE integration should follow this pattern, although NIC buffer ownership
 and asynchronous receive/transmit events make its callback boundary more
 complex than the filesystem one.
 
-## Q: Is `ipxe-sys` an existing component?
+---
 
-### A
+**Q:** Is `ipxe-sys` an existing component?
+
+**A:**
 
 No. `ipxe-sys` was a proposed RetroOS crate name, analogous to the existing
 `lwext4-sys` crate. It would contain only raw Rust declarations for a deliberately
@@ -1250,9 +1338,11 @@ It should not expose all iPXE internals to Rust. A narrow wrapper keeps the FFI
 surface auditable and makes upstream driver updates manageable. A companion
 safe Rust layer could then expose a normal RetroOS Ethernet-device interface.
 
-## Q: Is there an iPXE-like reusable driver layer for USB support?
+---
 
-### A
+**Q:** Is there an iPXE-like reusable driver layer for USB support?
+
+**A:**
 
 There are reusable USB host stacks, but USB has an additional layer of
 complexity. A network driver ends at Ethernet frames. USB needs a host
@@ -1266,9 +1356,11 @@ a bootloader-oriented USB subsystem. A tailored Linux USB DDE offers much
 broader support and Genode is a precedent for porting Linux USB host-controller
 and class-driver code behind OS-specific input and block interfaces.
 
-## Q: What exactly does TinyUSB support, and is it suitable for the D945GSEJT?
+---
 
-### A
+**Q:** What exactly does TinyUSB support, and is it suitable for the D945GSEJT?
+
+**A:**
 
 TinyUSB host support currently includes HID keyboards/mice/generic HID, mass
 storage, CDC-ACM, several common USB-serial chips, MIDI, and multi-level hubs.
@@ -1289,9 +1381,11 @@ storage classes. For this particular PC board, a tailored Linux USB DDE is
 closer to immediate broad hardware support; TinyUSB is more attractive on an
 embedded target whose controller it already supports.
 
-## Q: Given that RetroOS is just about to begin the Linux DDE path, how should it be split into incremental stages? Is device discovery the good first step?
+---
 
-### A
+**Q:** Given that RetroOS is just about to begin the Linux DDE path, how should it be split into incremental stages? Is device discovery the good first step?
+
+**A:**
 
 Split device discovery into smaller stages. It is an excellent early hardware
 milestone, but making Linux's own PCI subsystem discover devices and bind a
@@ -1340,9 +1434,11 @@ the EHCI controller's BAR and read its capability registers in polling mode.
 That proves discovery, resources, and C integration without yet taking on IRQs
 or USB transfers.
 
-## Q: With Ethernet in mind, are the stages through IRQ delivery shared with USB?
+---
 
-### A
+**Q:** With Ethernet in mind, are the stages through IRQ delivery shared with USB?
+
+**A:**
 
 Yes. The first seven stages should form one generic DDE platform, not a
 USB-specific foundation. Both USB host controllers and Ethernet NICs need the
@@ -1368,9 +1464,11 @@ Ethernet need not be a prerequisite for USB. The key design decision is to use
 generic names and interfaces such as PCI function, DMA allocation, and deferred
 hardware event, rather than `usb_*` interfaces, through the common stages.
 
-## Q: Because RetroOS emulates DOS calls through software interrupts, does it run an actual DOS distribution such as MS-DOS or FreeDOS?
+---
 
-### A
+**Q:** Because RetroOS emulates DOS calls through software interrupts, does it run an actual DOS distribution such as MS-DOS or FreeDOS?
+
+**A:**
 
 No. The DOS personality is RetroOS's own compatibility implementation. It
 provides selected DOS-visible conventions, interrupts, executable loading, and
@@ -1382,9 +1480,11 @@ small, protected compatibility environment around the applications it targets,
 but compatibility depends on which DOS APIs, memory conventions, drivers, and
 hardware assumptions it implements.
 
-## Q: What are COMMAND.COM and LOADFIX.CFG in a normal DOS installation and in RetroOS?
+---
 
-### A
+**Q:** What are COMMAND.COM and LOADFIX.CFG in a normal DOS installation and in RetroOS?
+
+**A:**
 
 In traditional DOS, `COMMAND.COM` is the command interpreter and part of the
 resident DOS environment. It supplies the prompt, built-in commands, batch-file
@@ -1399,9 +1499,11 @@ low. A `loadfix.cfg` in RetroOS is therefore a compatibility-policy file: it
 records which programs should receive a particular loading workaround. It is
 not the normal system-wide configuration mechanism of a DOS distribution.
 
-## Q: Does lack of CONFIG.SYS and traditional DOS drivers mean MSCDEX and similar software are unsupported?
+---
 
-### A
+**Q:** Does lack of CONFIG.SYS and traditional DOS drivers mean MSCDEX and similar software are unsupported?
+
+**A:**
 
 Generally yes, unless RetroOS explicitly provides the relevant compatibility
 surface. `CONFIG.SYS` commonly loads device drivers and configures DOS memory
@@ -1413,9 +1515,11 @@ DOS services, but it does not automatically gain compatibility with arbitrary
 third-party DOS drivers. Those drivers often expect direct interrupts, I/O
 ports, BIOS services, low-memory layouts, or DOS-kernel internals.
 
-## Q: Could RetroOS run Windows 95, and how would it achieve near-native speed? What about an Atom N270 without hardware virtualization?
+---
 
-### A
+**Q:** Could RetroOS run Windows 95, and how would it achieve near-native speed? What about an Atom N270 without hardware virtualization?
+
+**A:**
 
 The current DOS personality is not sufficient for Windows 95. Windows 95
 expects a much more complete DOS/BIOS startup environment, protected-mode
@@ -1436,9 +1540,11 @@ or interpretation for unsafe privileged paths, and strict limits on the guest
 hardware model. It is possible in principle, but far larger than extending the
 current DOS ABI.
 
-## Q: Is the desired direction analogous to Wine: implementing an x86/DOS or Windows ABI whose calls are virtualized?
+---
 
-### A
+**Q:** Is the desired direction analogous to Wine: implementing an x86/DOS or Windows ABI whose calls are virtualized?
+
+**A:**
 
 Yes, with an important qualification. Wine reimplements Windows-facing APIs on
 top of a host operating system. RetroOS would reimplement selected legacy
@@ -1450,9 +1556,11 @@ The closer the target software is to relying on undocumented DOS, BIOS, or
 hardware behaviour, the more RetroOS must emulate a machine rather than merely
 translate a high-level API.
 
-## Q: What practical source could speed up NIC support, and are there quick wins from firmware-heavy Wi-Fi devices?
+---
 
-### A
+**Q:** What practical source could speed up NIC support, and are there quick wins from firmware-heavy Wi-Fi devices?
+
+**A:**
 
 For a general-purpose OS architecture, Linux drivers are the strongest source
 of mature device knowledge, not because they can be compiled unchanged, but
@@ -1468,9 +1576,11 @@ and firmware-loading sequence. Ethernet families with stable, widely deployed
 drivers are a better early batching opportunity than Wi-Fi; a single driver
 such as `r8169` can cover a related Realtek family, but not arbitrary NICs.
 
-## Q: Is it realistic to embed RetroOS in Linux as a privileged kernel module so it can run DOS code with low-level hardware access?
+---
 
-### A
+**Q:** Is it realistic to embed RetroOS in Linux as a privileged kernel module so it can run DOS code with low-level hardware access?
+
+**A:**
 
 Not as a simple build target. Linux owns the CPU scheduler, memory management,
 interrupts, PCI resource assignment, IOMMU policy, and device drivers. A Linux
@@ -1485,9 +1595,11 @@ DOS execution would need a constrained sandbox and Linux-mediated I/O rather
 than the standalone kernel's direct hardware model. KVM is the usual clearer
 boundary when a guest needs its own machine-like privilege model.
 
-## Q: Are there other ways to use Linux's driver and device ecosystem without turning RetroOS into a KVM guest?
+---
 
-### A
+**Q:** Are there other ways to use Linux's driver and device ecosystem without turning RetroOS into a KVM guest?
+
+**A:**
 
 Yes: import selected Linux driver subsystems into a driver domain, as Genode's
 Linux DDE work demonstrates. RetroOS would keep ownership of its kernel and
@@ -1499,9 +1611,11 @@ This trades KVM's broad, ready-made virtual machine boundary for a narrower and
 more difficult source-level compatibility boundary. It is best done one device
 family at a time.
 
-## Q: Can normal PXE boot be retained while RetroOS later brings up embedded iPXE-derived networking on the D945GSEJT?
+---
 
-### A
+**Q:** Can normal PXE boot be retained while RetroOS later brings up embedded iPXE-derived networking on the D945GSEJT?
+
+**A:**
 
 Yes. Firmware PXE can remain solely the boot transport: firmware downloads and
 starts RetroOS, then RetroOS uses the temporary PXE UNDI path only as long as
@@ -1513,9 +1627,11 @@ the device, take ownership of its PCI/DMA/IRQ resources, and bring it up through
 the runtime driver. It must not have both firmware UNDI and the runtime driver
 programming the same NIC concurrently.
 
-## Q: Could FreeDOS USB support be reused for RetroOS?
+---
 
-### A
+**Q:** Could FreeDOS USB support be reused for RetroOS?
+
+**A:**
 
 FreeDOS USB projects are useful as references for DOS-facing conventions and
 for understanding how legacy USB stacks expose keyboard, mouse, and storage
@@ -1527,9 +1643,11 @@ They are therefore less attractive than a Linux DDE host-controller route for
 the generic RetroOS kernel. They may later help provide a DOS-visible interface
 above a RetroOS-native USB service.
 
-## Q: If the initial goal is generic USB keyboard, mouse, and storage support with minimal self-written code, what is the best route?
+---
 
-### A
+**Q:** If the initial goal is generic USB keyboard, mouse, and storage support with minimal self-written code, what is the best route?
+
+**A:**
 
 Use a scoped Linux USB DDE for the host-controller and USB-core layers, then
 define RetroOS-owned interfaces above it. On the D945GSEJT, begin with Linux
@@ -1544,9 +1662,11 @@ a RetroOS `BlockDevice`, which then feeds the existing volume/filesystem path.
 HID can similarly be translated into RetroOS input events. This avoids pulling
 in the much larger Linux SCSI, block, input, and filesystem stacks.
 
-## Q: What does Genode's Linux USB integration show about the actual integration surface?
+---
 
-### A
+**Q:** What does Genode's Linux USB integration show about the actual integration surface?
+
+**A:**
 
 Genode is a useful source map, not a library to link directly. Its Linux port
 definition fetches a pinned Linux source tree, while its PC USB-host component
@@ -1568,9 +1688,11 @@ deeply coupled to Genode's C++ environment, capability/session model, and
 scheduler. RetroOS should use it as a checklist and source-selection precedent,
 then implement its own small `retro_lx_emul` boundary.
 
-## Q: What is the concrete call path for a USB storage device on the D945GSEJT through a Linux DDE?
+---
 
-### A
+**Q:** What is the concrete call path for a USB storage device on the D945GSEJT through a Linux DDE?
+
+**A:**
 
 For a high-speed USB stick, the intended path is:
 
@@ -1592,9 +1714,11 @@ deferred work outside the hardware interrupt context. The native boundary
 should expose USB transfers and device information, not Linux `usb_device` or
 SCSI types.
 
-## Q: Once a Linux DDE foundation exists for USB, should RetroOS still pursue iPXE for Ethernet?
+---
 
-### A
+**Q:** Once a Linux DDE foundation exists for USB, should RetroOS still pursue iPXE for Ethernet?
+
+**A:**
 
 The current PXE UNDI logger is a board-specific bootstrap and is still useful
 for early network diagnostics and boot. But if RetroOS has already built the
@@ -1610,9 +1734,11 @@ the generic DDE platform first, use the existing PXE branch for bootstrap
 logging, and revisit a minimal iPXE tier only if it provides a concrete legacy
 coverage advantage.
 
-## Q: Once RetroOS can send and receive raw Ethernet frames, how should networking progress? Can it support DOS packet drivers, Linux-personality sockets, DHCP/DNS, and NFS?
+---
 
-### A
+**Q:** Once RetroOS can send and receive raw Ethernet frames, how should networking progress? Can it support DOS packet drivers, Linux-personality sockets, DHCP/DNS, and NFS?
+
+**A:**
 
 Raw Ethernet is the hardware milestone, not yet a usable network service. The
 NIC driver should end at a generic RetroOS `LinkDevice`: frame transmit and
@@ -1655,9 +1781,11 @@ and mountd; NFSv4 removes the separate mount protocol but adds more stateful
 client behaviour. A mounted remote tree should appear as an ordinary RetroOS
 VFS mount and could later be assigned a DOS drive letter.
 
-## Q: Does this architecture allow tunneling legacy DOS networking over the Internet, as DOSBox does for IPX games?
+---
 
-### A
+**Q:** Does this architecture allow tunneling legacy DOS networking over the Internet, as DOSBox does for IPX games?
+
+**A:**
 
 Yes. An IPX-over-UDP tunnel is a good early networking feature because it
 requires UDP but not a complete TCP stack, DNS resolver, or NFS client.
@@ -1691,9 +1819,11 @@ on a private network, avoiding the need to expose a RetroOS-specific public
 relay. The tunneling layer belongs above `LinkDevice` and UDP/IP, never inside
 the Linux DDE NIC driver.
 
-## Q: Can a RetroOS IPX tunnel interoperate with DOSBox?
+---
 
-### A
+**Q:** Can a RetroOS IPX tunnel interoperate with DOSBox?
+
+**A:**
 
 Yes, if RetroOS implements the specific DOSBox `IPXNET` UDP protocol rather
 than merely a generic IPX-in-UDP encapsulation. The easiest first target is for
@@ -1730,9 +1860,11 @@ Do not expose an unauthenticated DOSBox-compatible server directly to the
 Internet. Use a firewall or VPN for the first version, then add an authenticated
 RetroOS relay or rendezvous service without changing the DOS-side IPX ABI.
 
-## Q: If Windows 95 is not possible with RetroOS's current abstraction because it is not a full VM, is Windows 3.11 also out of reach?
+---
 
-### A
+**Q:** If Windows 95 is not possible with RetroOS's current abstraction because it is not a full VM, is Windows 3.11 also out of reach?
+
+**A:**
 
 Windows 3.11 does not run on the current DOS personality, but it is a much more
 realistic future target than Windows 95. It is principally a 16-bit DOS-era
@@ -1767,9 +1899,11 @@ first missing DOS, BIOS, protected-mode, or driver assumption. That determines
 whether the current DOS model can be extended incrementally or whether Windows
 3.x needs a separate, more machine-like personality.
 
-## Q: Can RetroOS use the D945GSEJT's GMA 950 2D/3D hardware for faster VGA-style graphics, or later emulate an accelerator such as a 3dfx Voodoo card?
+---
 
-### A
+**Q:** Can RetroOS use the D945GSEJT's GMA 950 2D/3D hardware for faster VGA-style graphics, or later emulate an accelerator such as a 3dfx Voodoo card?
+
+**A:**
 
 Potentially, but these are three very different projects. The GMA 950 is a real
 integrated 2D, 3D, and display engine in the Intel 945G-family graphics and
