@@ -718,6 +718,11 @@ expects. A DOS program can read ordinary files on RetroOS-supported storage and
 filesystems, but software that requires a DOS CD-ROM drive needs a dedicated
 compatibility implementation or an alternative data path.
 
+More generally, RetroOS can expose files, disks, or CD images through its own
+virtual DOS services, but it does not automatically gain compatibility with
+arbitrary third-party DOS drivers. Such drivers often expect direct interrupts,
+I/O ports, BIOS services, low-memory layouts, or DOS-kernel internals.
+
 ---
 
 **Q:** Are there plans to support an actual MS-DOS or FreeDOS distribution?
@@ -751,11 +756,24 @@ theoretical paths are possible:
 1. **Run actual Windows 95 in a full virtual machine.** RetroOS would expose a
    virtual CPU privilege environment and a complete enough virtual PC—BIOS,
    PIC, PIT, DMA, VGA, storage, keyboard, and related hardware—so Windows
-   believes it owns the machine while RetroOS mediates it.
+   believes it owns the machine while RetroOS mediates it. On a modern x86 CPU
+   with VT-x or AMD-V, guest-mode execution plus nested paging (EPT/NPT) could
+   make CPU-heavy workloads approach native speed; virtual storage, graphics,
+   sound, networking, and direct-device compatibility would dominate the
+   remaining overhead.
 
 2. **Create a Windows compatibility personality.** RetroOS would implement or
    translate enough Win16/Win32 API and ABI behavior for selected applications,
    without booting the real Windows 95 kernel.
+
+Near-native speed would require avoiding full instruction emulation where x86
+code can run safely on the processor. RetroOS could virtualize only privileged
+instructions, I/O, interrupts, BIOS/DOS services, memory mappings, and device
+interfaces. Hardware virtualization simplifies that work, but an Atom N270
+cannot rely on it; its path would require software-controlled CPU modes,
+trap-and-emulate handling where available, and interpretation or patching for
+unsafe privileged paths. That remains far larger than extending the current DOS
+ABI.
 
 The roadmap contains only the earliest planning item: define a Windows
 compatibility strategy above the shared compatibility core. The design says the
@@ -787,6 +805,10 @@ translated by RetroOS.
 This differs from booting Windows 95 itself, which would require a whole-system
 virtual machine for the Windows kernel and VxDs. In the compatibility-personality
 case, RetroOS would aim to run applications without running the Windows kernel.
+
+The closer target software is to undocumented DOS, BIOS, or hardware behaviour,
+the more RetroOS must emulate a machine rather than merely translate a
+high-level API.
 
 ### Source pointers
 
@@ -999,29 +1021,6 @@ against those virtual devices.
 
 ---
 
-**Q:** How could a RetroOS implementation run real Windows 95 close to native speed?
-
-**A:**
-
-Booting real Windows 95 would be a hardware-virtualized guest environment,
-not merely an ABI personality. On a modern x86 CPU with Intel VT-x or AMD-V,
-Windows user code and much of its kernel could execute directly in guest mode.
-RetroOS would regain control only for configured VM exits and virtual-device
-operations. Nested paging (EPT/NPT) would keep memory virtualization efficient.
-
-CPU-heavy workloads could approach native speed. Storage, graphics, sound,
-networking, and compatibility with direct device access would determine much
-of the remaining overhead. A compatibility personality that reimplements
-Windows APIs for applications could also run application instructions natively,
-but it would not boot the real Windows 95 kernel.
-
-An Atom N270 lacks Intel VT-x, so it cannot use this hardware-assisted
-whole-system approach. DOS VM86 applications can still run efficiently there,
-but actual Windows 95 would need software virtualization or dynamic binary
-translation and would be significantly slower.
-
----
-
 **Q:** Where should RetroOS cut the networking abstraction, and what were DOS packet drivers?
 
 **A:**
@@ -1114,6 +1113,13 @@ tailored DDE port for hardware whose driver complexity makes a native driver
 unreasonable. Importing Linux driver code also requires a deliberate GPL-2.0
 licensing review; the Linux syscall exception does not generally cover driver
 reuse.
+
+Firmware blobs in Wi-Fi hardware do not normally provide a universal host-side
+API. They move some work into the card, but the host still needs a
+family-specific transport, descriptor format, register protocol, reset path,
+and firmware-loading sequence. A stable Ethernet driver family is a better
+early batching opportunity: for example, one selected Realtek-family driver
+can cover related devices, but not arbitrary NICs.
 
 ---
 
@@ -1282,6 +1288,10 @@ be checked on the target before selecting the corresponding iPXE Realtek driver
 family. A first implementation can poll from the RetroOS event loop; IRQ-based
 receive can follow after reset, receive, transmit-completion, and recovery
 paths are reliable.
+
+The same hand-off applies if the eventual runtime driver is Linux-DDE-derived:
+PXE remains only the boot transport, UNDI is quiesced or the controller reset,
+and exactly one runtime driver then owns its PCI, DMA, and IRQ resources.
 
 ---
 
@@ -1498,134 +1508,6 @@ low-memory region, working around applications that misbehave when loaded too
 low. A `loadfix.cfg` in RetroOS is therefore a compatibility-policy file: it
 records which programs should receive a particular loading workaround. It is
 not the normal system-wide configuration mechanism of a DOS distribution.
-
----
-
-**Q:** Does lack of CONFIG.SYS and traditional DOS drivers mean MSCDEX and similar software are unsupported?
-
-**A:**
-
-Generally yes, unless RetroOS explicitly provides the relevant compatibility
-surface. `CONFIG.SYS` commonly loads device drivers and configures DOS memory
-managers. `MSCDEX` is an installable CD-ROM redirector that expects a matching
-low-level CD driver and DOS driver chain.
-
-RetroOS can instead expose files, disks, or CD images through its own virtual
-DOS services, but it does not automatically gain compatibility with arbitrary
-third-party DOS drivers. Those drivers often expect direct interrupts, I/O
-ports, BIOS services, low-memory layouts, or DOS-kernel internals.
-
----
-
-**Q:** Could RetroOS run Windows 95, and how would it achieve near-native speed? What about an Atom N270 without hardware virtualization?
-
-**A:**
-
-The current DOS personality is not sufficient for Windows 95. Windows 95
-expects a much more complete DOS/BIOS startup environment, protected-mode
-services, virtual-machine-manager behaviour, device drivers, and many
-historical implementation details.
-
-A plausible high-performance route is not full instruction emulation. On x86,
-allow compatible user-mode and much protected-mode application code to execute
-directly on the CPU, while virtualizing only privileged instructions, I/O,
-interrupts, BIOS/DOS services, memory mapping, and device interfaces. That is
-closer to a compatibility subsystem than to DOSBox's normal interpreter/dynamic
-translator design.
-
-Hardware virtualization can simplify privileged-guest execution, but an Atom
-N270 cannot rely on it. Support there would need software techniques: carefully
-controlled CPU modes, trap-and-emulate paths where available, binary patching
-or interpretation for unsafe privileged paths, and strict limits on the guest
-hardware model. It is possible in principle, but far larger than extending the
-current DOS ABI.
-
----
-
-**Q:** Is the desired direction analogous to Wine: implementing an x86/DOS or Windows ABI whose calls are virtualized?
-
-**A:**
-
-Yes, with an important qualification. Wine reimplements Windows-facing APIs on
-top of a host operating system. RetroOS would reimplement selected legacy
-machine-facing and DOS/Windows-facing contracts directly above its own kernel
-and drivers. In both cases the application sees a familiar ABI while the
-implementation beneath it is different.
-
-The closer the target software is to relying on undocumented DOS, BIOS, or
-hardware behaviour, the more RetroOS must emulate a machine rather than merely
-translate a high-level API.
-
----
-
-**Q:** What practical source could speed up NIC support, and are there quick wins from firmware-heavy Wi-Fi devices?
-
-**A:**
-
-For a general-purpose OS architecture, Linux drivers are the strongest source
-of mature device knowledge, not because they can be compiled unchanged, but
-because a scoped driver-domain environment can supply the Linux assumptions
-they require. The viable strategy is a Linux DDE-style port: retain selected
-driver code and provide a deliberately small compatibility layer for PCI, DMA,
-interrupts, time, allocation, locks, and deferred work.
-
-Firmware blobs do not usually create a universal host-side NIC API. They move
-some protocol and radio work into a device, but the host still needs a
-family-specific transport, descriptor format, register protocol, reset path,
-and firmware-loading sequence. Ethernet families with stable, widely deployed
-drivers are a better early batching opportunity than Wi-Fi; a single driver
-such as `r8169` can cover a related Realtek family, but not arbitrary NICs.
-
----
-
-**Q:** Is it realistic to embed RetroOS in Linux as a privileged kernel module so it can run DOS code with low-level hardware access?
-
-**A:**
-
-Not as a simple build target. Linux owns the CPU scheduler, memory management,
-interrupts, PCI resource assignment, IOMMU policy, and device drivers. A Linux
-module cannot safely let RetroOS independently program hardware that Linux may
-also own, nor can it freely establish the protected-mode and interrupt state a
-standalone kernel expects.
-
-An adapter could run a RetroOS event loop from a dedicated Linux kernel thread,
-but that is a port. The adapter would translate Linux timers, wait queues,
-interrupt notifications, allocation, and device access into RetroOS concepts.
-DOS execution would need a constrained sandbox and Linux-mediated I/O rather
-than the standalone kernel's direct hardware model. KVM is the usual clearer
-boundary when a guest needs its own machine-like privilege model.
-
----
-
-**Q:** Are there other ways to use Linux's driver and device ecosystem without turning RetroOS into a KVM guest?
-
-**A:**
-
-Yes: import selected Linux driver subsystems into a driver domain, as Genode's
-Linux DDE work demonstrates. RetroOS would keep ownership of its kernel and
-hardware policy, but supply the narrow Linux services required by a selected
-driver. The imported driver exposes a RetroOS-native interface such as
-`LinkDevice` or `UsbHost`; Linux types do not leak into the rest of the kernel.
-
-This trades KVM's broad, ready-made virtual machine boundary for a narrower and
-more difficult source-level compatibility boundary. It is best done one device
-family at a time.
-
----
-
-**Q:** Can normal PXE boot be retained while RetroOS later brings up embedded iPXE-derived networking on the D945GSEJT?
-
-**A:**
-
-Yes. Firmware PXE can remain solely the boot transport: firmware downloads and
-starts RetroOS, then RetroOS uses the temporary PXE UNDI path only as long as
-needed for early diagnostics. A linked-in iPXE-derived driver or later Linux
-DDE NIC driver can then claim and initialize the NIC under RetroOS control.
-
-The handover must be explicit. RetroOS should stop using UNDI, quiesce or reset
-the device, take ownership of its PCI/DMA/IRQ resources, and bring it up through
-the runtime driver. It must not have both firmware UNDI and the runtime driver
-programming the same NIC concurrently.
 
 ---
 
