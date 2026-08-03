@@ -133,12 +133,12 @@ not currently load kernel modules dynamically.
 
 ### Source pointers
 
-- [Project overview](README.md)
-- [Detailed architecture](DESIGN.md)
-- [Codebase explanation](EXPLANATION.md)
-- [Real-machine boot instructions](BOOTING.md)
-- [Architecture contract](arch-abi/src/arch.rs)
-- [Kernel startup](kernel/src/kernel/startup.rs)
+- [Project overview](https://github.com/nistvan86/RetroOS/blob/master/README.md)
+- [Detailed architecture](https://github.com/nistvan86/RetroOS/blob/master/DESIGN.md)
+- [Codebase explanation](https://github.com/nistvan86/RetroOS/blob/master/EXPLANATION.md)
+- [Real-machine boot instructions](https://github.com/nistvan86/RetroOS/blob/master/BOOTING.md)
+- [Architecture contract](https://github.com/nistvan86/RetroOS/blob/master/arch-abi/src/arch.rs)
+- [Kernel startup](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/startup.rs)
 
 ---
 
@@ -253,15 +253,15 @@ with unsafe hardware mechanisms confined below it.
 
 ### Source pointers for these follow-ups
 
-- [Architecture roadmap](ROADMAP.md)
-- [Future architecture work](OUTLOOK.md)
-- [Boundary design and open work](DESIGN.md)
-- [Safety review](CODE_REVIEW.md)
-- [ATA driver](kernel/src/kernel/drivers/hdd.rs)
-- [Injected port-I/O interface](kernel/src/kernel/portio.rs)
-- [NVMe MMIO driver](kernel/src/kernel/drivers/nvme.rs)
-- [Block-layer design](BLOCK_LAYER_DESIGN.md)
-- [I/O permission TODO](TODO.md)
+- [Architecture roadmap](https://github.com/nistvan86/RetroOS/blob/master/ROADMAP.md)
+- [Future architecture work](https://github.com/nistvan86/RetroOS/blob/master/OUTLOOK.md)
+- [Boundary design and open work](https://github.com/nistvan86/RetroOS/blob/master/DESIGN.md)
+- [Safety review](https://github.com/nistvan86/RetroOS/blob/master/CODE_REVIEW.md)
+- [ATA driver](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/drivers/hdd.rs)
+- [Injected port-I/O interface](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/portio.rs)
+- [NVMe MMIO driver](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/drivers/nvme.rs)
+- [Block-layer design](https://github.com/nistvan86/RetroOS/blob/master/BLOCK_LAYER_DESIGN.md)
+- [I/O permission TODO](https://github.com/nistvan86/RetroOS/blob/master/TODO.md)
 
 ---
 
@@ -375,13 +375,13 @@ ring-1-to-ring-0 transition.
 
 ### Source pointers
 
-- [Kernel event types](arch-abi/src/lib.rs)
-- [Trap dispatch](arch-metal/src/traps.rs)
-- [I/O policy](kernel/src/kernel/io_policy.rs)
-- [Port emulation](kernel/src/kernel/dos/machine/mod.rs)
-- [DOS file read](kernel/src/kernel/dos/dos.rs)
-- [VFS and ext4 bridge](kernel/src/kernel/vfs.rs)
-- [ATA driver](kernel/src/kernel/drivers/hdd.rs)
+- [Kernel event types](https://github.com/nistvan86/RetroOS/blob/master/arch-abi/src/lib.rs)
+- [Trap dispatch](https://github.com/nistvan86/RetroOS/blob/master/arch-metal/src/traps.rs)
+- [I/O policy](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/io_policy.rs)
+- [Port emulation](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/machine/mod.rs)
+- [DOS file read](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/dos.rs)
+- [VFS and ext4 bridge](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/vfs.rs)
+- [ATA driver](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/drivers/hdd.rs)
 
 ---
 
@@ -466,10 +466,10 @@ for DPMI and transition the same thread to 32-bit protected-mode execution.
 
 ### Source pointers
 
-- [DOS initial-program loader](kernel/src/kernel/dos/mod.rs)
-- [DOS state and virtual PC machine](kernel/src/kernel/dos/mod.rs)
-- [DOS IVT setup and program loading](kernel/src/kernel/dos/dos.rs)
-- [Low-memory mapping](arch-metal/src/paging2.rs)
+- [DOS initial-program loader](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/mod.rs)
+- [DOS state and virtual PC machine](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/mod.rs)
+- [DOS IVT setup and program loading](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/dos.rs)
+- [Low-memory mapping](https://github.com/nistvan86/RetroOS/blob/master/arch-metal/src/paging2.rs)
 
 ---
 
@@ -651,9 +651,9 @@ machinery; RetroOS fills in the route map and performs the actual service.
 
 ### Source pointers
 
-- [Descriptor and TSS/IOPB setup](arch-metal/src/descriptors.rs)
-- [Trap handler](arch-metal/src/traps.rs)
-- [I/O policy](kernel/src/kernel/io_policy.rs)
+- [Descriptor and TSS/IOPB setup](https://github.com/nistvan86/RetroOS/blob/master/arch-metal/src/descriptors.rs)
+- [Trap handler](https://github.com/nistvan86/RetroOS/blob/master/arch-metal/src/traps.rs)
+- [I/O policy](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/io_policy.rs)
 
 ---
 
@@ -694,9 +694,9 @@ RetroOS does not have a conventional `CONFIG.SYS` device-driver loading phase.
 
 ### Source pointers
 
-- [CONFIG.SYS loading](kernel/src/kernel/startup.rs)
-- [CONFIG parser](kernel/src/kernel/dos/dos.rs)
-- [Supplied configuration](etc/CONFIG.SYS)
+- [CONFIG.SYS loading](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/startup.rs)
+- [CONFIG parser](https://github.com/nistvan86/RetroOS/blob/master/kernel/src/kernel/dos/dos.rs)
+- [Supplied configuration](https://github.com/nistvan86/RetroOS/blob/master/etc/CONFIG.SYS)
 
 ---
 
@@ -790,9 +790,9 @@ case, RetroOS would aim to run applications without running the Windows kernel.
 
 ### Source pointers
 
-- [Windows compatibility roadmap item](ROADMAP.md)
-- [Compatibility-layer design direction](DESIGN.md)
-- [Long-term personality model](OUTLOOK.md)
+- [Windows compatibility roadmap item](https://github.com/nistvan86/RetroOS/blob/master/ROADMAP.md)
+- [Compatibility-layer design direction](https://github.com/nistvan86/RetroOS/blob/master/DESIGN.md)
+- [Long-term personality model](https://github.com/nistvan86/RetroOS/blob/master/OUTLOOK.md)
 
 ---
 
