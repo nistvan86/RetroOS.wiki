@@ -1,5 +1,9 @@
 Welcome to the RetroOS wiki!
 
+## Development environment
+
+- [[WSL2 Dev Environment Setup|WSL2-Dev-Environment-Setup]] — tested Ubuntu 24.04 WSL2 prerequisites, Bazelisk installation, build, and QEMU setup.
+
 ## Architecture
 
 - [[Architecture Q&A|Architecture-QA]] — a bootstrap-style, living architecture discussion.
