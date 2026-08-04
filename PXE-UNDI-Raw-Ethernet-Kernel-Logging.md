@@ -34,6 +34,25 @@ closed link and are deferred unless interoperability later becomes useful.
   boot loop. Leave it deployed for diagnosis unless rollback is explicitly
   requested; the user will power off the SEJT.
 
+## Diskless DOS audio configuration
+
+The diskless kernel carries its fallback DOS configuration in
+`etc/CONFIG.BOOTFS`, exposed through the embedded boot filesystem as
+`C:\BOOT\CONFIG.SYS`. It must declare the virtual Sound Blaster and UART
+MPU-401 interface because a PXE boot has no writable disk-backed `CONFIG.SYS`
+to supply these variables:
+
+```dos
+BLASTER=A220 I7 D1 H5 P330 T6
+```
+
+`P330` is the important part for General MIDI: it tells DOS applications such
+as Duke3D that the MPU-401 UART is at port `330h`. The virtual Sound Blaster
+and the selected kernel audio sink then provide the audio path. Retain this
+line in the embedded boot configuration for diskless/PXE images; an installed
+disk-backed system may instead declare the equivalent setting in its ordinary
+`C:\CONFIG.SYS`.
+
 ### Raspberry Pi raw-socket validation — 2026-07-31
 
 - PXE-facing interface: `eth0`, MAC `e4:5f:01:66:c3:d4`, address
