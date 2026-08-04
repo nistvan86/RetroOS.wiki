@@ -4,3 +4,9 @@ Welcome to the RetroOS wiki!
 
 - [[Architecture Q&A|Architecture-QA]] — a bootstrap-style, living architecture discussion.
 - [[PXE UNDI Raw Ethernet Kernel Logging|PXE-UNDI-Raw-Ethernet-Kernel-Logging]] — design, implementation evidence, and operating notes for the PXE/UNDI RLOG transport.
+
+## D945GSEJT-specific investigations
+
+- [[D945GSEJT HDA Audio DMA|D945GSEJT-HDA-Audio-DMA]] — investigation and implementation plan for native HDA DMA audio.
+- [[D945GSEJT Native VBE Exit Restore|D945GSEJT-Native-VBE-Exit-Restore]] — diagnosis and restoration plan for returning from native VBE applications to text mode.
+- [[D945GSEJT VBE Mode Info Investigation|D945GSEJT-VBE-Mode-Info-Investigation]] — analysis of the BIOS `INT 10h AX=4F01h` mode-information response.
