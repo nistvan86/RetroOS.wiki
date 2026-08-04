@@ -131,6 +131,68 @@ cd /home/user/RetroOS
 The command booted successfully into DOS Navigator. The kernel initialized
 storage, mounted the ext4 root and `/host`, and reached its event loop.
 
+## 8. Install 86Box for faithful legacy BIOS/VGA testing
+
+Use 86Box when validating the legacy BIOS, VGA, and Sound Blaster paths. QEMU
+is useful for rapid iteration, but its legacy VGA emulation is not the
+reference path for RetroOS.
+
+### AppImage runtime
+
+Install FUSE first; the Linux AppImage needs `fusermount` to mount itself:
+
+```bash
+sudo apt-get install -y fuse
+```
+
+Download the official x86_64 86Box AppImage from the
+[86Box releases](https://github.com/86Box/86Box/releases), then place it
+where the RetroOS launcher looks first:
+
+```bash
+mkdir -p ~/bin
+mv 86Box-Linux-x86_64-*.AppImage ~/bin/86Box.AppImage
+chmod +x ~/bin/86Box.AppImage
+```
+
+### Required machine ROM set
+
+The AppImage bundles the emulator and optional assets, but **not** the machine
+ROM set. Download the matching release from
+[86Box/roms](https://github.com/86Box/roms/releases) and install its contents
+under the standard Linux location:
+
+```text
+~/.local/share/86Box/roms/
+```
+
+For example, for an archive extracted to a single top-level directory:
+
+```bash
+mkdir -p ~/.local/share/86Box
+mv extracted-romset-directory ~/.local/share/86Box/roms
+```
+
+The RetroOS 86Box profile uses the ASUS TX97 machine, so the ROM tree must
+contain `machines/tx97`. Keep the emulator AppImage and ROM set on matching
+release versions.
+
+### Build and boot the GRUB HDD image
+
+```bash
+cd /home/user/RetroOS
+bazelisk build //:image_grub
+./run.sh 86box -i grubhdd
+```
+
+The launcher creates `~/.local/share/86Box/RetroOS/`, copies the image there
+as a private `disk.img`, and creates an 86Box configuration with IDE storage,
+TX97/Pentium hardware, VGA, and SB16. The Bazel image remains unchanged.
+
+Under WSLg, the launcher forces `QT_QPA_PLATFORM=xcb` for XWayland. Warnings
+about optional GameMode, Vulkan, or PipeWire backends do not prevent the
+emulator from running when the window appears.
+
 ## Current status
 
 - Prerequisite installation: succeeded
@@ -141,6 +203,9 @@ storage, mounted the ext4 root and `/host`, and reached its event loop.
 - Bootable image: `bazel-bin/image.bin`
 - QEMU 8.2.2 installation and verification: succeeded
 - Normal graphical/audio boot with `./run.sh qemu`: succeeded
+- Creator GRUB HDD image (`//:image_grub`): succeeded
+- 86Box 6.0 AppImage + matching ROM set: installed and booted successfully
+  through `./run.sh 86box -i grubhdd`
 - Wolfenstein MIDI playback: user-verified
 - Hosted executable build:
   `bazelisk build //kernel:retroos-host --platforms=@platforms//host` succeeded
