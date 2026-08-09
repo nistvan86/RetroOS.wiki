@@ -23,6 +23,31 @@ RetroOS IP services  DOS IPX INT 7Ah  optional DOS INT 60h  raw diagnostics
   (smoltcp)                              packet-driver API
 ```
 
+## Execution targets and transport parity
+
+The network services and DOS compatibility behavior are shared, but their
+lowest-level transport is selected by the execution target:
+
+```text
+arch-metal:
+selected iPXE NIC -> LinkDevice/L2 -> smoltcp -> UDP transport / SocketHooks
+
+arch-interp:
+host UdpSocket -> IPXNET UDP transport
+host TCP/UDP sockets -> SocketHooks
+```
+
+`arch-interp` is an ordinary host application, not a simulated PCI machine. It
+does not link iPXE, probe a physical NIC, or acquire a RetroOS-owned MAC or IP
+address. The host operating system owns those resources. A future explicit TAP
+backend may expose a hosted `LinkDevice` for raw-Ethernet parity testing, but
+it is not the default hosted networking path.
+
+The DOS IPX core must depend on a small, transport-neutral nonblocking UDP
+seam for IPXNET. `arch-interp` implements it with host `UdpSocket`s; the metal
+implementation will use smoltcp. Direct IPX Ethernet is a separate, later
+metal transport beneath the same IPX core.
+
 ## Why iPXE
 
 iPXE is primarily delivered as network-boot firmware, but its native PCI NIC
@@ -71,7 +96,7 @@ Only one backend may own a NIC at a time. A native driver probe may reset the
 controller and enable bus mastering, so it must never run concurrently with
 another controller-facing implementation.
 
-## Concurrent personality networking
+## Concurrent personality networking on arch-metal
 
 The native iPXE backend owns the physical NIC even when more than one RetroOS
 personality uses networking. It exposes one or more *virtual Ethernet ports*,
@@ -162,7 +187,7 @@ and IRQ delivery. Its
 [DMA/IRQ bridge](https://github.com/genodelabs/genode/blob/0f275e7afaab44e9a45cecd0eac0b88691278477/repos/dde_ipxe/src/lib/dde_ipxe/dde_support.cc#L154-L344)
 is evidence for the shape of those adapters.
 
-## RetroOS lifecycle placement
+## arch-metal lifecycle placement
 
 The backend belongs in ring 1 during `kernel::startup()`, before `run()`
 creates DOS or Linux programs. The natural position is after platform facts,
@@ -207,17 +232,18 @@ link/DHCP/server timeouts and an explicit failure or local-disk fallback
 policy. It must not rely on credentials, DNS data, or driver policy stored
 only on the filesystem it is trying to mount.
 
-## Kernel TCP/IP service: smoltcp candidate
+## arch-metal TCP/IP service: smoltcp candidate
 
-iPXE remains the Ethernet driver only. A kernel-owned `no_std` TCP/IP service,
-initially evaluated with smoltcp, sits above `LinkDevice` and is driven by the
-deferred NIC poll path plus timers. It owns ARP, DHCP, IP, UDP, and TCP for the
-system network identity.
+iPXE remains the Ethernet driver only. On `arch-metal`, a kernel-owned `no_std`
+TCP/IP service, initially evaluated with smoltcp, sits above `LinkDevice` and
+is driven by the deferred NIC poll path plus timers. It owns ARP, DHCP, IP,
+UDP, and TCP for the system network identity.
 
-This common service is the first consumer of the iPXE backend. It provides UDP
-syslog, and adapts smoltcp sockets to RetroOS `SocketHooks` so the Linux ABI
-personality can use its normal socket system calls. It must be reliable before
-network filesystem work begins; neither service receives direct NIC access.
+On metal this service provides UDP syslog, adapts smoltcp sockets to RetroOS
+`SocketHooks` for Linux-personality sockets, and implements IPXNET's internal
+UDP transport. On `arch-interp`, `SocketHooks` remains backed by direct host
+sockets and the IPXNET UDP seam uses host `UdpSocket`s. Neither the Linux ABI
+nor DOS IPX receives direct NIC access.
 
 ## DOS networking: IPX first, packet driver optional
 
@@ -229,34 +255,41 @@ own the controller. Implement the asynchronous ECB operations needed by games
 deferred DOS event path, never from the NIC IRQ top half. Add SPX only if a
 tested game needs it.
 
-The IPX core has two mutually exclusive transports:
+The IPX core has two mutually exclusive transports. The default is target
+specific:
 
 ```text
-default:            INT 7Ah IPX -> raw IPX Ethernet frames -> local LAN
-IPXNET CONNECT:     INT 7Ah IPX -> IPX packet in smoltcp UDP -> tunnel peer
-IPXNET DISCONNECT:  return to direct local-LAN IPX
+arch-metal default:  INT 7Ah IPX -> raw IPX Ethernet frames -> local LAN
+arch-metal CONNECT:  INT 7Ah IPX -> IPX packet in smoltcp UDP -> tunnel peer
+arch-metal DISCONNECT: return to direct local-LAN IPX
+
+arch-interp default: INT 7Ah IPX -> IPX packet in host UDP -> tunnel peer
+arch-interp DISCONNECT: disable the tunnel; direct LAN awaits an explicit TAP backend
 ```
 
-Direct LAN mode must preserve the configured IPX Ethernet encapsulation. Start
-with Ethernet II (`0x8137`), then add the historical 802.2, SNAP, and Novell
-raw 802.3 forms through the raw-L2 demultiplexer; they must not be handed to
-smoltcp as IP traffic.
+The direct LAN mode is an `arch-metal` follow-on. It must preserve the
+configured IPX Ethernet encapsulation. Start with Ethernet II (`0x8137`), then
+add the historical 802.2, SNAP, and Novell raw 802.3 forms through the raw-L2
+demultiplexer; they must not be handed to smoltcp as IP traffic.
 
 Ship a small `IPXNET.COM` control utility, modelled on DOSBox's familiar
 commands: `STATUS`, `CONNECT <host> [port]`, `DISCONNECT`, `STARTSERVER`,
 `STOPSERVER`, and `PING`. It uses a RetroOS-private DOS control interface
 (device IOCTL or reserved `INT 2Fh` multiplex), not the standard packet-driver
 interrupt. The kernel validates a new peer/room token, creates or updates the
-smoltcp UDP socket, performs keepalive/handshake work, and atomically switches
-the IPX transport in deferred context. A tunnel server can run on one RetroOS
-machine, so two-player Internet play needs no separate relay host; a public
-relay remains useful for rooms and NAT-friendly multi-player games.
+active UDP transport, performs keepalive/handshake work, and atomically
+switches the IPX transport in deferred context. The active transport is a host
+`UdpSocket` on `arch-interp` and a smoltcp UDP socket on metal. A tunnel server
+can run on one RetroOS machine, so two-player Internet play needs no separate
+relay host; a public relay remains useful for rooms and NAT-friendly
+multi-player games.
 
 For compatibility with existing DOSBox sessions, prefer the DOSBox IPXNET UDP
 wire protocol and its server/client model over a new RetroOS-only tunnel
 format. The tunnel carries the inner IPX packet, not the physical Ethernet
-frame. It gives each peer a stable virtual IPX node identity while sharing the
-kernel's ordinary smoltcp IP address, route, and physical NIC MAC.
+frame. It gives each peer a stable virtual IPX node identity. On metal it uses
+the kernel's smoltcp address, route, and physical NIC MAC; on hosted it uses
+the host operating system's UDP endpoint and network identity.
 
 The standard `INT 60h` packet-driver facade is a later, optional service for
 DOS TCP/IP programs. It is not needed by IPX games. Its `AH=02h` `access_type`
@@ -266,20 +299,23 @@ its RX type subscription, and return a handle. When the last `release_type`
 handle closes, it removes that subscription and quiesces the port. Discovery
 calls alone create no separate network identity.
 
-MAC policy is role-based and stable. The canonical system port retains the
-factory MAC and is used by smoltcp, syslog, WebDAV, Linux sockets, and direct
-LAN IPX. A lazily activated packet-driver port receives a configurable,
-locally-administered unicast MAC deterministically derived from the factory
-MAC plus the `packet-driver` role; it must not be randomized on each use.
-This lets a later DOS TCP/IP stack run DHCP independently. Direct IPX needs no
-second MAC, and tunnel-mode IPX uses its virtual IPX node rather than a
-physical Ethernet identity. Guest packet-driver `reset_interface` must never
-reset the real NIC, and arbitrary guest `set_address` calls must be rejected.
+MAC policy is role-based and stable on `arch-metal`. The canonical system port
+retains the factory MAC and is used by smoltcp, syslog, WebDAV, Linux sockets,
+and direct LAN IPX. A lazily activated packet-driver port receives a
+configurable, locally-administered unicast MAC deterministically derived from
+the factory MAC plus the `packet-driver` role; it must not be randomized on
+each use. This lets a later DOS TCP/IP stack run DHCP independently. Direct
+IPX needs no second MAC, and tunnel-mode IPX uses its virtual IPX node rather
+than a physical Ethernet identity. Guest packet-driver `reset_interface` must
+never reset the real NIC, and arbitrary guest `set_address` calls must be
+rejected. Hosted IPXNET has no RetroOS-owned Ethernet identity or packet-driver
+port unless an explicit future TAP backend is selected.
 
 ## WebDAV network filesystem follow-on
 
-WebDAV is a file-level client above the common TCP/IP service, not an iPXE or
-smoltcp feature. A `WebDavFs` implements the VFS `Filesystem` trait:
+WebDAV is a file-level client above the kernel TCP-provider seam, not an iPXE
+or smoltcp feature. It uses smoltcp on metal and direct host sockets on
+`arch-interp`. A `WebDavFs` implements the VFS `Filesystem` trait:
 `PROPFIND` supplies metadata and directory listings, while `GET` with HTTP
 `Range` supplies `read(handle, offset, ...)` on demand. A bounded range cache
 and limited read-ahead avoid whole-file downloads, so games can run directly
@@ -299,30 +335,47 @@ candidate; validate it in a minimal RetroOS/Bazel build before adopting it.
 
 ## Incremental implementation plan
 
-1. Add a RetroOS-owned read-only PCI inventory: BDF, VID:DID, class,
+### Hosted IPXNET first
+
+1. Define a kernel-owned IPX core and a small transport-neutral, nonblocking
+   UDP seam. Keep its packet framing, peer state, keepalive, and
+   DOSBox-compatible IPXNET wire handling independent of `arch-interp` and
+   smoltcp.
+2. Extend `arch-interp` with a host `UdpSocket` implementation of that seam;
+   use nonblocking receive and queue completed DOS ECBs through the normal
+   deferred event path.
+3. Add the DOS `INT 7Ah` IPX service and `IPXNET.COM` control utility with
+   hosted UDP as the initial default. Test two hosted instances over loopback,
+   then a hosted instance against a compatible tunnel peer.
+
+### arch-metal native NIC continuation
+
+4. Add a RetroOS-owned read-only PCI inventory: BDF, VID:DID, class,
    revision, BAR metadata, and interrupt routing.
-2. Add a freestanding C island with logging and read-only PCI callbacks. It
+5. Add a freestanding C island with logging and read-only PCI callbacks. It
    identifies the selected NIC without importing iPXE code.
-3. Link selected iPXE driver registration/PCI-ID tables and exercise matching
+6. Link selected iPXE driver registration/PCI-ID tables and exercise matching
    only. Do not call `probe()`.
-4. Add a device-claim object. Let the matched driver map one BAR and read
+7. Add a device-claim object. Let the matched driver map one BAR and read
    harmless status registers; do not yet enable DMA, reset, or IRQ.
-5. Add bounded DMA allocation and verify address, alignment, and lifetime.
-6. Permit controlled driver probe and obtain the NIC MAC address.
-7. Prove one raw Ethernet TX frame in polling mode with an external packet
+8. Add bounded DMA allocation and verify address, alignment, and lifetime.
+9. Permit controlled driver probe and obtain the NIC MAC address.
+10. Prove one raw Ethernet TX frame in polling mode with an external packet
    capture.
-8. Add RX queue draining and deferred IRQ-to-event delivery, then expose a
+11. Add RX queue draining and deferred IRQ-to-event delivery, then expose a
    stable single-port `LinkDevice` using the factory MAC.
-9. Add the RetroOS L2 mapper: virtual-port RX queues, serialized TX, MAC
+12. Evaluate smoltcp as the metal `no_std` TCP/IP service; add UDP syslog,
+    implement `SocketHooks` for Linux-personality sockets above `LinkDevice`,
+    and implement the same IPXNET UDP seam used by hosted.
+13. Attach the existing IPX core to the metal UDP seam. The hosted and metal
+    paths must interoperate without a DOS-visible transport difference.
+14. Add direct Ethernet II LAN IPX as the second metal IPX transport.
+15. Add the RetroOS L2 mapper: virtual-port RX queues, serialized TX, MAC
    validation, broadcast/multicast fan-out, and an opt-in second locally
    administered MAC for concurrent personality networking.
-10. Evaluate smoltcp as the common `no_std` TCP/IP service; add UDP syslog and
-    implement `SocketHooks` for Linux-personality sockets above `LinkDevice`.
-11. Add the DOS `INT 7Ah` IPX service with direct Ethernet II LAN support and
-    DOSBox-compatible IPXNET-over-UDP tunnel control.
-12. Add the read-only WebDAV `Filesystem` client and expose it as DOS `N:`.
-13. Optionally add the lazy `INT 60h` packet-driver facade for DOS TCP/IP
-    software; it must not be a prerequisite for IPX games.
+16. Add the read-only WebDAV `Filesystem` client and expose it as DOS `N:`.
+17. Optionally add the lazy `INT 60h` packet-driver facade for DOS TCP/IP
+   software; it must not be a prerequisite for IPX games.
 
 ## Candidate initial hardware
 
@@ -345,5 +398,8 @@ add-in NICs, and firmware settings can change the observed function.
 - An iPXE driver receives capabilities for one claimed function only.
 - No driver probe occurs when the compiled PCI ID table does not match.
 - Device IRQ top halves enqueue; ring-1 deferred work polls and acknowledges.
+- `arch-interp` must not probe or expose a physical PCI NIC. Hosted UDP uses
+  host-owned sockets; raw Ethernet is permitted only through an explicit future
+  TAP backend.
 - Imported iPXE code requires a deliberate GPL-2.0 licensing review before
   distribution with RetroOS.
