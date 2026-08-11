@@ -12,7 +12,7 @@ Welcome to the RetroOS wiki!
 
 ## D945GSEJT-specific investigations
 
-- [[D945GSEJT HDA Audio DMA|D945GSEJT-HDA-Audio-DMA]] — investigation and implementation plan for native HDA DMA audio.
+- [[D945GSEJT HDA Jack Sensing|D945GSEJT-HDA-Jack-Sensing]] — research for jack-aware automatic output routing and OSD route selection.
 - [[D945GSEJT Native VBE Exit Restore|D945GSEJT-Native-VBE-Exit-Restore]] — diagnosis and restoration plan for returning from native VBE applications to text mode.
 - [[D945GSEJT VBE Mode Info Investigation|D945GSEJT-VBE-Mode-Info-Investigation]] — analysis of the BIOS `INT 10h AX=4F01h` mode-information response.
 - [[D945GSEJT Legacy BIOS GRUB HDD Layout|D945GSEJT-Legacy-BIOS-GRUB-HDD-Layout]] — retained FAT32-plus-ext4 image layout for legacy BIOSes that do not select the single-ext4 image as bootable.
