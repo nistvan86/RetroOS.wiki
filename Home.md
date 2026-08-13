@@ -7,8 +7,12 @@ Welcome to the RetroOS wiki!
 ## Architecture
 
 - [[Architecture Q&A|Architecture-QA]] — a bootstrap-style, living architecture discussion.
-- [[PXE UNDI Raw Ethernet Kernel Logging|PXE-UNDI-Raw-Ethernet-Kernel-Logging]] — design, implementation evidence, and operating notes for the PXE/UNDI RLOG transport.
+
+## Planned major features, refactors
 - [[iPXE Network Driver Integration|iPXE-Network-Driver-Integration]] — research and staged design for using selected iPXE native NIC drivers as RetroOS Ethernet-frame backends.
+
+## Temporary hacks and mitigations
+- [[PXE UNDI Raw Ethernet Kernel Logging|PXE-UNDI-Raw-Ethernet-Kernel-Logging]] — design, implementation evidence, and operating notes for the PXE/UNDI RLOG transport.
 
 ## D945GSEJT-specific investigations
 
