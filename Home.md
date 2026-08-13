@@ -11,6 +11,7 @@ Welcome to the RetroOS wiki!
 ## Planned major features, refactors
 - [[iPXE Network Driver Integration|iPXE-Network-Driver-Integration]] — research and staged design for using selected iPXE native NIC drivers as RetroOS Ethernet-frame backends.
 - [[RetroOS Deterministic Audio Architecture|RetroOS-Deterministic-Audio-Architecture]]
+- [[RetroOS Deterministic Audio - Minimal pilot with MPU-401|RetroOS-Deterministic-Audio-MPU401Validation]]
 
 ## Temporary hacks and mitigations
 - [[PXE UNDI Raw Ethernet Kernel Logging|PXE-UNDI-Raw-Ethernet-Kernel-Logging]] — design, implementation evidence, and operating notes for the PXE/UNDI RLOG transport.
