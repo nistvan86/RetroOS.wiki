@@ -2,7 +2,13 @@ Welcome to the RetroOS wiki!
 
 ## Development environment
 
-- [[WSL2 Dev Environment Setup|WSL2-Dev-Environment-Setup]] — tested Ubuntu 24.04 WSL2 prerequisites, Bazelisk installation, build, and QEMU setup.
+### WSL2 Dev environment setup
+
+Use the [wsl-dev-builder](https://github.com/nistvan86/wsl-dev-builder) to create a distro (The Codex CLI is optional if you use something else). [example-distros.txt](https://github.com/nistvan86/wsl-dev-builder/blob/main/etc/example-distros.txt) has a RetroOS specific setup.
+
+### Clean Bazelisk cache
+
+    bazelisk clean --expunge
 
 ## Architecture
 
